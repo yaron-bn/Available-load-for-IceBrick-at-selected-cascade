@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TES Architecture Pro v6</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <style>
+    /* ── Variables ───────────────────────────────────────── */
+    :root {
+      --bg:#f1f5f9; --sidebar:#fff; --primary:#0284c7; --primary-light:#e0f2fe;
+      --accent:#10b981; --red:#ef4444; --blue:#3b82f6; --orange:#f97316;
+      --txt:#1e293b; --sub:#64748b; --border:#e2e8f0; --card:#fff;
+      --shadow:0 4px 6px -1px rgb(0 0 0/.1);
+      --co2:#10b981; --water:#0ea5e9;
+      --warn-bg:#fef3c7; --warn-bd:#f59e0b; --warn-tx:#92400e;
+      --info-bg:#eff6ff; --info-bd:#93c5fd; --info-tx:#1e40af;
+      --sw:320px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--txt)}
+
+    /* ── App shell ───────────────────────────────────────── */
+    .shell{display:grid;grid-template-columns:var(--sw) 1fr;min-height:100vh}
+
+    /* ── Sidebar ─────────────────────────────────────────── */
+    aside{
+      background:var(--sidebar);border-right:1px solid var(--border);
+      padding:18px 16px;display:flex;flex-direction:column;gap:14px;
+      overflow-y:auto;max-height:100vh;position:sticky;top:0
+    }
+    .sb-head{display:flex;justify-content:space-between;align-items:center}
+    .logo{font-size:12px;font-weight:800;color:var(--sub);letter-spacing:.08em}
+    .sb-close{
+      display:none;background:none;border:none;font-size:18px;
+      cursor:pointer;color:var(--sub);padding:3px 7px;border-radius:6px
+    }
+    .sb-close:hover{background:var(--bg)}
+
+    .sec-lbl{
+      font-size:10px;font-weight:800;text-transform:uppercase;
+      color:var(--red);letter-spacing:.07em;margin-bottom:8px
+    }
+
+    /* arch cards */
+    .cfg{padding:9px 11px;border:1.5px solid var(--border);border-radius:9px;
+         cursor:pointer;margin-bottom:5px;transition:.12s}
+    .cfg:hover{border-color:#93c5fd}
+    .cfg.active{border-color:var(--primary);background:var(--primary-light)}
+    .cfg .t{display:block;font-weight:700;font-size:12px;margin-bottom:1px}
+    .cfg .d{display:block;font-size:10px;color:var(--sub)}
+
+    /* location */
+    .loc-sel{
+      width:100%;padding:7px 9px;border:1.5px solid var(--border);
+      border-radius:8px;font-size:11px;font-family:inherit;
+      color:var(--txt);background:#fff;cursor:pointer;margin-bottom:6px
+    }
+    .loc-sel:focus{outline:none;border-color:var(--primary)}
+
+    .dd-badge{
+      display:none;background:#f0f9ff;border:1px solid var(--info-bd);
+      border-radius:8px;padding:8px 10px;margin-bottom:6px;
+      font-size:10px;color:var(--info-tx)
+    }
+    .dd-badge strong{display:block;font-size:12px;font-weight:800;margin-bottom:2px}
+
+    /* inputs */
+    .ig{background:#f8fafc;padding:9px 11px;border-radius:9px;
+        border:1px solid var(--border);margin-bottom:5px}
+    .ig-h{display:flex;justify-content:space-between;align-items:center}
+    .ig-lbl{font-size:10px;font-weight:600;color:var(--sub)}
+    .pill{
+      background:#fff;padding:1px 6px;border-radius:4px;
+      border:1px solid var(--border);font-family:monospace;
+      color:var(--primary);font-size:10px;font-weight:700
+    }
+    input[type=range]{
+      width:100%;appearance:none;background:#cbd5e1;
+      height:4px;border-radius:2px;margin-top:6px
+    }
+    input[type=range]::-webkit-slider-thumb{
+      appearance:none;width:14px;height:14px;background:var(--primary);
+      border-radius:50%;border:2px solid #fff;cursor:pointer;
+      box-shadow:0 1px 4px rgba(0,0,0,.22)
+    }
+    .ig-note{margin-top:5px;font-size:9px;color:var(--sub);
+             display:flex;justify-content:space-between}
+
+    /* export buttons */
+    .export-row{display:flex;flex-direction:column;gap:7px}
+    .xbtn{
+      display:flex;align-items:center;justify-content:center;gap:6px;
+      padding:8px 12px;border-radius:8px;font-size:11px;font-weight:700;
+      cursor:pointer;border:1.5px solid;transition:.14s;width:100%
+    }
+    .xbtn.csv{background:#f0fdf4;border-color:#86efac;color:#16a34a}
+    .xbtn.csv:hover{background:#dcfce7}
+    .xbtn.pdf{background:#fef2f2;border-color:#fca5a5;color:#dc2626}
+    .xbtn.pdf:hover{background:#fee2e2}
+
+    /* ── Hamburger ───────────────────────────────────────── */
+    .ham{
+      display:none;position:fixed;top:13px;left:13px;z-index:1001;
+      background:var(--primary);color:#fff;border:none;border-radius:8px;
+      padding:7px 12px;cursor:pointer;font-size:12px;font-weight:700;
+      box-shadow:0 2px 8px rgba(0,0,0,.2);align-items:center;gap:6px
+    }
+    .overlay{
+      display:none;position:fixed;inset:0;
+      background:rgba(0,0,0,.42);z-index:999
+    }
+    .overlay.on{display:block}
+
+    /* ── Warning banners ─────────────────────────────────── */
+    .banner{
+      display:none;align-items:flex-start;gap:10px;
+      border-radius:10px;padding:11px 14px;
+      font-size:11px;font-weight:600;line-height:1.5;border:1.5px solid
+    }
+    .banner.on{display:flex}
+    .banner i{font-size:15px;flex-shrink:0;margin-top:1px}
+    .banner.warn{background:var(--warn-bg);border-color:var(--warn-bd);color:var(--warn-tx)}
+    .banner.info{background:var(--info-bg);border-color:var(--info-bd);color:var(--info-tx)}
+
+    /* ── Main ────────────────────────────────────────────── */
+    main{padding:18px 22px;display:flex;flex-direction:column;gap:11px;height:100vh}
+
+    /* top bar */
+    .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .tb-info{font-size:12px;font-weight:700;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tb-btns{display:flex;gap:7px;flex-shrink:0}
+    .tbbtn{
+      display:flex;align-items:center;gap:5px;padding:6px 12px;
+      border-radius:7px;font-size:11px;font-weight:700;
+      cursor:pointer;border:1.5px solid;transition:.14s
+    }
+    .tbbtn.csv{background:#f0fdf4;border-color:#86efac;color:#16a34a}
+    .tbbtn.csv:hover{background:#dcfce7}
+    .tbbtn.pdf{background:#fef2f2;border-color:#fca5a5;color:#dc2626}
+    .tbbtn.pdf:hover{background:#fee2e2}
+
+    /* metrics */
+    .mrow{display:grid;gap:11px;grid-template-columns:repeat(6,1fr)}
+    .mc{
+      background:var(--card);padding:13px 16px;border-radius:12px;
+      border:1px solid var(--border);box-shadow:var(--shadow);
+      display:flex;flex-direction:column;justify-content:center
+    }
+    .ml{font-size:9px;color:var(--sub);font-weight:700;text-transform:uppercase;
+        margin-bottom:4px;line-height:1.4}
+    .mv{font-size:24px;font-weight:800;font-family:monospace;line-height:1}
+    .mv .u{font-size:13px;font-weight:600}
+    .ms{font-size:9px;color:var(--sub);margin-top:3px}
+
+    /* cascade */
+    .vis{
+      background:#fff;border-radius:14px;padding:16px 36px;
+      border:1px solid var(--border);box-shadow:var(--shadow);
+      display:flex;flex-direction:column;align-items:center;min-height:300px;
+      justify-content:center
+    }
+    #ctitle{color:#c00;font-size:24px;font-weight:800;margin-bottom:4px;text-align:center}
+    .csub{font-size:11px;color:var(--sub);margin-bottom:14px;font-weight:600;text-align:center}
+    .cflow{
+      display:flex;align-items:center;justify-content:center;
+      width:100%;gap:8px;height:220px;overflow-x:auto
+    }
+    .node{width:160px;min-width:160px;text-align:center}
+    .nimg{width:100%;height:95px;object-fit:contain;margin-bottom:7px}
+    .nname{font-size:13px;font-weight:700;font-style:italic;color:#555}
+    .nload{font-size:12px;font-weight:600;color:#999;font-family:monospace}
+    .ntout{font-size:11px;font-weight:800;color:var(--primary);margin-top:3px}
+    .conn{flex-grow:1;display:flex;align-items:center;min-width:20px}
+    .aline{height:5px;flex-grow:1;background-size:30px 100%;
+           animation:flow 1s linear infinite}
+    @keyframes flow{from{background-position:0 0}to{background-position:30px 0}}
+    .ahead{width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent}
+    .ep{text-align:center}
+    .epc{
+      width:42px;height:42px;border-radius:50%;display:flex;align-items:center;
+      justify-content:center;font-weight:800;font-size:12px;
+      border:3px solid;margin:0 auto 4px
+    }
+    .epl{font-size:8px;font-weight:800;text-transform:uppercase;color:var(--sub)}
+
+    /* charts */
+    .charts{display:grid;grid-template-columns:1fr 1fr;gap:11px;flex:1;min-height:0}
+    .chart{
+      background:#fff;border-radius:13px;padding:13px 56px 18px 112px;
+      border:1px solid var(--border);box-shadow:var(--shadow);
+      display:flex;flex-direction:column;overflow:hidden
+    }
+    .chtitle{font-size:18px;color:var(--sub);font-weight:700;text-transform:uppercase;margin-bottom:3px}
+    .legend{display:flex;gap:10px;margin-bottom:3px}
+    .li{display:flex;align-items:center;gap:3px;font-size:16px;font-weight:600;color:var(--sub)}
+    .ld{width:14px;height:4px;border-radius:2px}
+    /* wrapper drives height via flex; SVG is absolutely positioned inside it
+       so changing viewBox never feeds back into layout */
+    .chsvg-wrap{flex:1 1 0px;min-height:80px;position:relative}
+    .chsvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+    .axlbl{font-size:28px;fill:var(--sub);font-weight:700}
+    .axy{stroke:#ef4444;stroke-width:2}
+
+    /* ── Print header (hidden on screen) ─────────────────── */
+    .phdr{display:none;padding-bottom:10px;margin-bottom:14px;border-bottom:2px solid var(--primary)}
+    .phdr h1{font-size:18px;font-weight:800;color:var(--primary)}
+    .phdr p{font-size:11px;color:var(--sub);margin-top:3px}
+
+    /* ── Responsive ──────────────────────────────────────── */
+    @media(max-width:1100px){
+      .shell{grid-template-columns:1fr}
+      aside{
+        position:fixed;left:calc(-1*(var(--sw) + 10px));top:0;bottom:0;
+        width:var(--sw);max-height:100vh;z-index:1000;
+        transition:left .27s ease;box-shadow:4px 0 24px rgba(0,0,0,.14)
+      }
+      aside.open{left:0}
+      .ham{display:flex}
+      .sb-close{display:block}
+      main{padding-top:55px;height:auto}
+    }
+    @media(max-width:800px){
+      .mrow{grid-template-columns:repeat(3,1fr)}
+      .charts{grid-template-columns:1fr;flex:none}
+      .chsvg{min-height:100px}
+      main{padding:52px 12px 18px;gap:9px;height:auto}
+      .mv{font-size:20px}
+      .vis{padding:14px 14px;min-height:260px}
+      #ctitle{font-size:19px}
+    }
+    @media(max-width:560px){
+      .mrow{grid-template-columns:repeat(2,1fr)}
+      .tb-btns{display:none}
+      .node{width:120px;min-width:120px}
+      .nimg{height:70px}
+    }
+
+    /* ── Print ───────────────────────────────────────────── */
+    @media print{
+      @page{margin:12mm;size:A4 landscape}
+      *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+      body{background:#fff}
+      .shell{display:block}
+      aside,.ham,.overlay,.tb-btns{display:none!important}
+      main{padding:0}
+      .phdr{display:block!important}
+      .mrow,.vis,.chart{break-inside:avoid}
+      .banner.on{break-inside:avoid}
+    }
+  </style>
+</head>
+<body>
+
+<!-- Mobile hamburger -->
+<button class="ham" id="ham" onclick="sidebarOpen()" aria-label="Open settings">
+  <i class="ti ti-adjustments-horizontal"></i> Settings
+</button>
+<div class="overlay" id="ov" onclick="sidebarClose()"></div>
+
+<div class="shell">
+
+  <!-- ════════════ SIDEBAR ════════════ -->
+  <aside id="sb">
+    <div class="sb-head">
+      <div class="logo"><i class="ti ti-chart-arrows-vertical"></i>&nbsp; TES ARCHITECTURE v6</div>
+      <button class="sb-close" onclick="sidebarClose()" aria-label="Close"><i class="ti ti-x"></i></button>
+    </div>
+
+    <!-- Architecture -->
+    <div>
+      <p class="sec-lbl">Cooling Architecture</p>
+      <div id="btn-TW" class="cfg active" onclick="pick('TW')">
+        <span class="t">True Waterless</span><span class="d">Air-Cooled Plant</span>
+      </div>
+      <div id="btn-SW" class="cfg" onclick="pick('SW')">
+        <span class="t">Semi Waterless</span><span class="d">Adiabatic Plant</span>
+      </div>
+      <div id="btn-OC" class="cfg" onclick="pick('OC')">
+        <span class="t">Open Circuit</span><span class="d">Evaporative Plant</span>
+      </div>
+    </div>
+
+    <!-- Conditions -->
+    <div>
+      <p class="sec-lbl">Design-Day Conditions</p>
+
+      <select class="loc-sel" id="location" onchange="applyPreset()">
+        <option value="">— Select Location Preset —</option>
+        <option value="PHX">Phoenix, AZ — Jun 15, 2024 (119 °F)</option>
+        <option value="LAS">Las Vegas, NV — Jul 7, 2024 (120 °F)</option>
+        <option value="DAL">Dallas, TX — Aug 20, 2023 (109 °F)</option>
+        <option value="HOU">Houston, TX — Aug 27, 2023 (107 °F)</option>
+        <option value="MIA">Miami, FL — Jul 14, 2023 (97 °F)</option>
+        <option value="ATL">Atlanta, GA — Jun 27, 2024 (100 °F)</option>
+        <option value="NYC">New York, NY — Jul 22, 2022 (97 °F)</option>
+        <option value="CHI">Chicago, IL — Jul 27, 2016 (98 °F)</option>
+        <option value="DEN">Denver, CO — Jun 17, 2021 (105 °F)</option>
+        <option value="SEA">Seattle, WA — Jun 28, 2021 (108 °F)</option>
+      </select>
+
+      <div class="dd-badge" id="ddbadge">
+        <strong id="dd-city">—</strong>
+        <span id="dd-detail">—</span>
+      </div>
+
+      <div class="ig">
+        <div class="ig-h"><span class="ig-lbl">Supply Temp</span><span class="pill" id="v-ts">45°F</span></div>
+        <input type="range" id="ts" min="32" max="120" value="45">
+      </div>
+      <div class="ig">
+        <div class="ig-h"><span class="ig-lbl">Return ΔT</span><span class="pill" id="v-dt">10°F</span></div>
+        <input type="range" id="dt" min="8" max="20" value="10" step="1">
+        <div class="ig-note"><span>Return temp:</span><span id="v-tr" style="color:var(--red);font-weight:700">55°F</span></div>
+      </div>
+      <div class="ig">
+        <div class="ig-h"><span class="ig-lbl">IT Capacity Nameplate</span><span class="pill" id="v-it">50 MW</span></div>
+        <input type="range" id="it" min="10" max="300" step="1" value="50">
+        <div class="ig-note"><span>Cooling demand:</span><span id="v-rt" style="color:var(--primary);font-weight:700">1,421 RT</span></div>
+      </div>
+      <div class="ig">
+        <div class="ig-h"><span class="ig-lbl">Dry Bulb Temp</span><span class="pill" id="v-dbt">95°F</span></div>
+        <input type="range" id="dbt" min="60" max="125" value="95">
+      </div>
+      <div class="ig">
+        <div class="ig-h"><span class="ig-lbl">Wet Bulb Temp</span><span class="pill" id="v-wbt">75°F</span></div>
+        <input type="range" id="wbt" min="40" max="110" value="75">
+      </div>
+      <div class="ig">
+        <div class="ig-h"><span class="ig-lbl">Relative Humidity</span><span class="pill" id="v-rh">40%</span></div>
+        <input type="range" id="rh" min="5" max="95" value="40" step="5">
+        <div class="ig-note">SW adiabatic eff.: <span id="v-eta" style="color:var(--primary);font-weight:700">N/A</span></div>
+      </div>
+    </div>
+
+    <!-- System Parameters -->
+    <div>
+      <p class="sec-lbl">System Parameters</p>
+      <div class="ig">
+        <div class="ig-h"><span class="ig-lbl">IceBrick Coverage</span><span class="pill" id="v-tespct">100%</span></div>
+        <input type="range" id="tespct" min="0" max="100" value="100" step="5">
+        <div class="ig-note"><span>% of mechanical load handled by TES</span></div>
+      </div>
+      <div class="ig">
+        <div class="ig-h"><span class="ig-lbl">TES Discharge Window</span><span class="pill" id="v-disch">10 hr</span></div>
+        <input type="range" id="disch" min="1" max="10" value="10" step="0.5">
+        <div class="ig-note"><span>Sets RT-h storage capacity</span></div>
+      </div>
+    </div>
+
+    <!-- Export (sidebar — accessible on mobile) -->
+    <div>
+      <p class="sec-lbl">Export</p>
+      <div class="export-row">
+        <button class="xbtn csv" onclick="exportCSV()"><i class="ti ti-table-export"></i> Export CSV</button>
+        <button class="xbtn pdf" onclick="exportPDF()"><i class="ti ti-file-type-pdf"></i> Export PDF</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ════════════ MAIN ════════════ -->
+  <main>
+
+    <!-- Print-only header -->
+    <div class="phdr" id="phdr">
+      <h1 id="phdr-title">TES Analysis Report</h1>
+      <p  id="phdr-meta">—</p>
+    </div>
+
+    <!-- Topbar -->
+    <div class="topbar">
+      <span class="tb-info" id="tb-info">TES Architecture Pro v5</span>
+      <div class="tb-btns">
+        <button class="tbbtn csv" onclick="exportCSV()"><i class="ti ti-table-export"></i> CSV</button>
+        <button class="tbbtn pdf" onclick="exportPDF()"><i class="ti ti-file-type-pdf"></i> PDF</button>
+      </div>
+    </div>
+
+    <!-- WBT > DBT warning -->
+    <div class="banner warn" id="wbt-warn">
+      <i class="ti ti-alert-triangle"></i>
+      <div>
+        <strong>Wet Bulb cannot exceed Dry Bulb — physically impossible.</strong><br>
+        Calculations are using WBT = <strong id="wbt-clamp">—</strong>°F (DBT − 2°F). Please correct your inputs.
+      </div>
+    </div>
+
+    <!-- RT = 0 info -->
+    <div class="banner info" id="rt-warn">
+      <i class="ti ti-info-circle"></i>
+      <div>IT Capacity is set to <strong>0 MW</strong>. Move the slider to run the analysis.</div>
+    </div>
+
+    <!-- ── Single metrics row (6 cards) ── -->
+    <div class="mrow">
+      <div class="mc">
+        <p class="ml">IT Nameplate</p>
+        <div class="mv"><span id="m-total">5.0</span> <span class="u">MW</span></div>
+        <div class="ms" id="m-total-sub">1,421 RT cooling demand</div>
+      </div>
+      <div class="mc">
+        <p class="ml">IceBrick TES</p>
+        <div class="mv" style="color:var(--primary)"><span id="m-tes">0</span> <span class="u">RT</span></div>
+        <div class="ms" id="m-tes-sub">100% of mechanical load</div>
+      </div>
+      <div class="mc">
+        <p class="ml">TES Storage Required</p>
+        <div class="mv" style="color:var(--primary)"><span id="m-rthr">0</span> <span class="u">RT-h</span></div>
+        <div class="ms" id="m-rthr-sub">at 10 hr discharge window</div>
+      </div>
+      <div class="mc">
+        <p class="ml">Peak PUE</p>
+        <div class="mv" style="color:var(--red)"><span id="m-pue-peak">0.00</span></div>
+        <div class="ms">Design-day · full mechanical load</div>
+      </div>
+      <div class="mc">
+        <p class="ml">Peak PUE after IceBrick</p>
+        <div class="mv" style="color:var(--accent)"><span id="m-pue-tes">0.00</span></div>
+        <div class="ms" id="m-pue-tes-sub">Compressor bypassed · 15% parasitic</div>
+      </div>
+      <div class="mc">
+        <p class="ml">Water / Cycle</p>
+        <div class="mv" style="color:var(--water)"><span id="m-water">0</span></div>
+        <div class="ms" id="m-water-sub">gal per discharge cycle</div>
+      </div>
+    </div>
+
+    <!-- ── Cascade ── -->
+    <div class="vis">
+      <h1 id="ctitle">True Waterless Cascade</h1>
+      <div class="csub" id="csub"></div>
+      <div class="cflow" id="flow"></div>
+    </div>
+
+    <!-- ── Charts ── -->
+    <div class="charts">
+      <div class="chart">
+        <div class="chtitle">24 hr Ambient Profile</div>
+        <div class="legend">
+          <div class="li"><div class="ld" style="background:var(--orange)"></div>DBT</div>
+          <div class="li"><div class="ld" style="background:var(--water)"></div>WBT</div>
+        </div>
+        <div class="chsvg-wrap">
+          <svg class="chsvg" id="ambChart" viewBox="0 0 1000 150"></svg>
+        </div>
+      </div>
+      <div class="chart">
+        <div class="chtitle">kWe/RT vs Ambient — Real-World Derated</div>
+        <div class="legend">
+          <div class="li"><div class="ld" style="background:var(--orange)"></div>Selected arch.</div>
+          <div class="li"><div class="ld" style="background:var(--red);width:7px;height:7px;border-radius:50%"></div>Design pt.</div>
+        </div>
+        <div class="chsvg-wrap">
+          <svg class="chsvg" id="effChart" viewBox="0 0 1000 150"></svg>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div><!-- .shell -->
+
+<script>
+/* ── Constants ─────────────────────────────────────────────── */
+const CP=4.186, RTKW=3.517;
+const F2C=f=>(f-32)*5/9, C2F=c=>Math.round(c*9/5+32), dF2C=df=>df*5/9;
+const IMGS={
+  dc:'https://i.ibb.co/6k0cmbB/Dry-cooler.png',
+  ct:'https://i.ibb.co/8gDZ2Y8g/Cooling-Towers.png',
+  tes:'https://i.ibb.co/gbThr7C0/icebrick360-transparent.png',
+  ac:'https://i.ibb.co/3mM4zVLb/Air-Cooled-Chiller.png',
+  ad:'https://i.ibb.co/jk83pfsj/Adiabatic-Chiller.png'
+};
+const TITLES={TW:"True Waterless Cascade",SW:"Semi Waterless Cascade",OC:"Open Circuit Cascade"};
+
+/*
+ * OBSERVED MAX DBT (2015–2025) — ASOS / NWS station data
+ * dbt °F | wbt °F | rh % | date of recorded peak event
+ * Sources: NWS Climate Data Online, NOAA ASOS network
+ */
+const PRESETS={
+  PHX:{dbt:119,wbt:70,rh:10,date:"Jun 15, 2024",city:"Phoenix, AZ",     note:"PHX ASOS — June 2024 heat event"},
+  LAS:{dbt:120,wbt:66,rh: 9,date:"Jul  7, 2024",city:"Las Vegas, NV",   note:"LAS ASOS — all-time station record"},
+  DAL:{dbt:109,wbt:78,rh:34,date:"Aug 20, 2023",city:"Dallas, TX",       note:"DFW ASOS — Aug 2023 heat wave"},
+  HOU:{dbt:107,wbt:81,rh:50,date:"Aug 27, 2023",city:"Houston, TX",      note:"IAH ASOS — Aug 2023 heat wave"},
+  MIA:{dbt: 97,wbt:83,rh:72,date:"Jul 14, 2023",city:"Miami, FL",        note:"MIA ASOS — Jul 2023 heat wave"},
+  ATL:{dbt:100,wbt:77,rh:50,date:"Jun 27, 2024",city:"Atlanta, GA",      note:"ATL ASOS — June 2024 Southern dome"},
+  NYC:{dbt: 97,wbt:78,rh:57,date:"Jul 22, 2022",city:"New York, NY",     note:"Central Park ASOS — Jul 2022 heat wave"},
+  CHI:{dbt: 98,wbt:75,rh:47,date:"Jul 27, 2016",city:"Chicago, IL",      note:"ORD ASOS — Jul 2016 heat wave"},
+  DEN:{dbt:105,wbt:63,rh:16,date:"Jun 17, 2021",city:"Denver, CO",       note:"DEN ASOS — Western heat dome 2021"},
+  SEA:{dbt:108,wbt:71,rh:22,date:"Jun 28, 2021",city:"Seattle, WA",      note:"SEA ASOS — PNW heat dome 2021"}
+};
+
+let cfg='TW', curPreset=null;
+
+/* ── Sidebar ────────────────────────────────────────────────── */
+function sidebarOpen(){
+  document.getElementById('sb').classList.add('open');
+  document.getElementById('ov').classList.add('on');
+}
+function sidebarClose(){
+  document.getElementById('sb').classList.remove('open');
+  document.getElementById('ov').classList.remove('on');
+}
+
+/* ── Preset ─────────────────────────────────────────────────── */
+function applyPreset(){
+  const v=document.getElementById('location').value;
+  const badge=document.getElementById('ddbadge');
+  if(!v){badge.style.display='none';curPreset=null;return}
+  const p=PRESETS[v]; curPreset=v;
+  document.getElementById('dbt').value=p.dbt;
+  document.getElementById('wbt').value=p.wbt;
+  document.getElementById('rh').value =p.rh;
+  document.getElementById('dd-city').innerText  =p.city;
+  document.getElementById('dd-detail').innerText=
+    `Design-Day: ${p.date} · DBT ${p.dbt}°F / WBT ${p.wbt}°F / RH ${p.rh}%\n${p.note}`;
+  badge.style.display='block';
+  calculate();
+}
+
+/* ── Architecture picker ─────────────────────────────────────── */
+function pick(id){
+  cfg=id;
+  document.querySelectorAll('.cfg').forEach(c=>c.classList.remove('active'));
+  document.getElementById('btn-'+id).classList.add('active');
+  document.getElementById('ctitle').innerText=TITLES[id];
+  calculate();
+}
+
+/* ── Physics helpers ─────────────────────────────────────────── */
+function adiabaticEta(rh){
+  // Saturation effectiveness increases as RH falls (more evaporative head room)
+  return Math.min(0.92,Math.max(0.20,0.97-(rh/100)*0.78));
+}
+
+/*
+ * getDeratedEfficiency
+ * TW  → condenser inlet = DBT + 8°F fan/approach
+ * OC  → condenser inlet = WBT + 6°F tower approach (WBT-driven, not DBT)
+ * SW  → adiabatic pre-cooler cools air toward WBT; eff. driven by RH
+ */
+function getEff(ambF,supF,wbtOvr){
+  const wbtF = wbtOvr!==undefined ? wbtOvr : effWbt();
+  const rh   = parseInt(document.getElementById('rh').value);
+  const ts   = F2C(supF);
+  let ce;
+  if(cfg==='TW'){
+    ce=ambF+8;
+  } else if(cfg==='OC'){
+    ce=wbtF+6;
+    if(ambF>95) ce+=(ambF-95)*0.03;
+  } else {
+    const eta=adiabaticEta(rh);
+    ce=(ambF-eta*(ambF-wbtF))+5;
+  }
+  let iso=0.46;
+  if(cfg==='TW'&&ambF>85) iso-=(ambF-85)*0.006;
+  const liftC=Math.max(2,(F2C(ce)+273)-(ts+273));
+  const cop=((ts+273)/liftC)*Math.max(0.18,iso);
+  return Math.max(0.38,RTKW/cop);
+}
+// current (possibly clamped) WBT for default use
+function effWbt(){
+  const dbt=parseInt(document.getElementById('dbt').value);
+  const wbt=parseInt(document.getElementById('wbt').value);
+  return Math.min(wbt,dbt-2);
+}
+// for curve sweep: preserve DBT-WBT depression
+function getEffCurve(ambF,tsF){
+  const dbt=parseInt(document.getElementById('dbt').value);
+  const dep=Math.max(2,dbt-effWbt());
+  return getEff(ambF,tsF,Math.max(32,ambF-dep));
+}
+/*
+ * getAirCooledEff — always models a standard air-cooled chiller at DBT+8°F
+ * approach, regardless of which architecture is selected. Used exclusively
+ * for "Avoided kWe/RT" because TES displaces an air-cooled machine in every
+ * scenario; WBT and adiabatic physics are irrelevant to the avoided chiller.
+ */
+function getAirCooledEff(ambF,supF){
+  const ts=F2C(supF);
+  const ce=ambF+8; // air-cooled condenser entering = DBT + approach
+  let iso=0.46;
+  if(ambF>85) iso-=(ambF-85)*0.006;
+  const liftC=Math.max(2,(F2C(ce)+273)-(ts+273));
+  const cop=((ts+273)/liftC)*Math.max(0.18,iso);
+  return Math.max(0.38,RTKW/cop);
+}
+
+/* ── Charts ──────────────────────────────────────────────────── */
+function drawCharts(dbt,wbt,ts){
+  const aS=document.getElementById('ambChart'), eS=document.getElementById('effChart');
+
+  // Read dimensions from the wrapper div — its size is purely flex-determined
+  // and never influenced by viewBox, so there is no feedback loop.
+  const wrap = aS.parentElement;
+  const pxW  = wrap.clientWidth  || 600;
+  const pxH  = wrap.clientHeight || 200;
+  const H    = Math.max(50, Math.round((pxH / pxW) * 1000));
+  aS.setAttribute('viewBox', `0 0 1000 ${H}`);
+  eS.setAttribute('viewBox', `0 0 1000 ${H}`);
+  let dp='',wp='',ep='',g='';
+
+  // Vertical grid lines
+  for(let h=0;h<=24;h+=3){
+    const x=(h/24)*1000;
+    g+=`<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="#f1f5f9" stroke-width="1"/>`;
+  }
+
+  // 24-hr sinusoidal ambient profiles
+  for(let h=0;h<=24;h++){
+    const x=(h/24)*1000;
+    const d2=dbt-10*(1-Math.cos((h-15)*Math.PI/12));
+    const w2=wbt-10*(1-Math.cos((h-15)*Math.PI/12));
+    dp+=`${x},${H-((d2-60)/60)*H} `;
+    wp+=`${x},${H-((w2-60)/60)*H} `;
+  }
+
+  // Blue dot at peak DBT (hour 15 = daily maximum)
+  const peakX = (15/24)*1000;
+  const peakY = Math.max(4, H-((dbt-60)/60)*H);
+
+  aS.innerHTML=g
+    +`<line x1="0" y1="0" x2="0" y2="${H}" class="axy"/>`
+    +`<text x="-110" y="28"  class="axlbl">120°F</text>`
+    +`<text x="-110" y="${H-4}" class="axlbl">60°F</text>`
+    +`<polyline points="${dp}" fill="none" stroke="#f97316" stroke-width="2"/>`
+    +`<polyline points="${wp}" fill="none" stroke="#0ea5e9" stroke-width="2"/>`
+    +`<circle cx="${peakX}" cy="${peakY}" r="10" fill="#3b82f6" stroke="white" stroke-width="3"/>`
+    +`<text x="${peakX+16}" y="${peakY-12}" font-size="26" fill="#3b82f6" font-weight="800">${dbt}°F</text>`;
+
+  // Efficiency curve
+  const EM=0.38,EX=2.0;
+  for(let t=32;t<=125;t+=2){
+    const x=((t-32)/93)*1000, k=getEffCurve(t,ts);
+    const y=H-((k-EM)/(EX-EM))*H;
+    ep+=`${x},${Math.max(0,Math.min(H,y))} `;
+  }
+  const cx=Math.max(0,Math.min(1000,((dbt-32)/93)*1000));
+  const ck=getEff(dbt,ts);
+  const cy=Math.max(5,Math.min(H-5,H-((ck-EM)/(EX-EM))*H));
+
+  eS.innerHTML=g
+    +`<line x1="0" y1="0" x2="0" y2="${H}" class="axy"/>`
+    +`<text x="-110" y="28"  class="axlbl">${EX}</text>`
+    +`<text x="-110" y="${H-4}" class="axlbl">${EM}</text>`
+    +`<polyline points="${ep}" fill="none" stroke="#f97316" stroke-width="3"/>`
+    +`<circle cx="${cx}" cy="${cy}" r="10" fill="#ef4444" stroke="white" stroke-width="3"/>`;
+}
+
+/* ── Main calculation ────────────────────────────────────────── */
+function calculate(){
+  const tsF  =parseInt(document.getElementById('ts').value);
+  const dtF  =parseInt(document.getElementById('dt').value);
+  const itMW  =parseFloat(document.getElementById('it').value);
+  const rt    =Math.round(itMW * 1000 / RTKW);  // IT kW / 3.517 = RT
+  const dbtF =parseInt(document.getElementById('dbt').value);
+  const wbtRaw=parseInt(document.getElementById('wbt').value);
+  const rh   =parseInt(document.getElementById('rh').value);
+  const disch  =parseFloat(document.getElementById('disch').value);
+  const tesPct =parseInt(document.getElementById('tespct').value);
+  const trF    =tsF+dtF;
+
+  /* ── Pill labels ── */
+  document.getElementById('v-ts').innerText    =tsF+'°F';
+  document.getElementById('v-dt').innerText    =dtF+'°F';
+  document.getElementById('v-tr').innerText    =trF+'°F';
+  document.getElementById('v-it').innerText    =itMW+' MW';
+  document.getElementById('v-rt').innerText    =rt.toLocaleString()+' RT';
+  document.getElementById('v-dbt').innerText   =dbtF+'°F';
+  document.getElementById('v-rh').innerText    =rh+'%';
+  document.getElementById('v-disch').innerText =disch+' hr';
+  document.getElementById('v-tespct').innerText=tesPct+'%';
+
+  /* ── WBT > DBT guard ── */
+  const wbtClamped = wbtRaw > dbtF-2;
+  const wbtF = wbtClamped ? dbtF-2 : wbtRaw;
+  document.getElementById('v-wbt').innerText = wbtF+'°F'+(wbtClamped?' ⚠':'');
+  const wbtBan = document.getElementById('wbt-warn');
+  if(wbtClamped){
+    wbtBan.classList.add('on');
+    document.getElementById('wbt-clamp').innerText=wbtF;
+  } else {
+    wbtBan.classList.remove('on');
+  }
+
+  /* ── RT = 0 guard ── */
+  const rtBan=document.getElementById('rt-warn');
+  if(rt===0){
+    rtBan.classList.add('on');
+    ['m-tes','m-rthr','m-pue-peak','m-pue-tes','m-water']
+      .forEach(id=>document.getElementById(id).innerText='—');
+    document.getElementById('m-water-sub').innerText='gal per discharge cycle';
+    drawCharts(dbtF,wbtF,tsF);
+    return;
+  } else {
+    rtBan.classList.remove('on');
+  }
+
+  /* ── SW adiabatic effectiveness display ── */
+  const etaVal=adiabaticEta(rh);
+  document.getElementById('v-eta').innerText=
+    cfg==='SW'?(etaVal*100).toFixed(0)+'%':'N/A';
+
+  drawCharts(dbtF,wbtF,tsF);
+
+  /* ── Thermodynamics ── */
+  const ts=F2C(tsF), tr=F2C(trF), dtC=dF2C(dtF);
+  const mf=(rt*RTKW)/(CP*dtC);
+  let curT=tr;
+  let loadFree=0, loadCT=0;
+  let dcOutF=trF, ctOutF=trF; // outlet temps for flow diagram
+
+  if(cfg==='OC'){
+    // Stage 1 — Dry cooler: cools toward DBT + 3°F approach (sensible only)
+    if(dbtF < trF){
+      const tDCOut=Math.max(F2C(tsF), F2C(dbtF)+3);
+      loadFree=Math.max(0,(mf*CP*(curT-tDCOut))/RTKW);
+      curT=Math.max(F2C(tsF), tDCOut);
+    }
+    dcOutF=C2F(curT);
+    // Stage 2 — Cooling tower: cools further toward WBT + 5°F approach
+    const tCTOut=Math.max(F2C(tsF), F2C(wbtF+5));
+    if(tCTOut < curT){
+      loadCT=Math.max(0,(mf*CP*(curT-tCTOut))/RTKW);
+      curT=Math.max(F2C(tsF), tCTOut);
+    }
+    ctOutF=C2F(curT);
+  } else {
+    // TW / SW: single dry-cooler free-cooling stage
+    if(dbtF < trF){
+      const tFO=Math.max(F2C(tsF), F2C(dbtF)+3);
+      loadFree=Math.max(0,(mf*CP*(curT-tFO))/RTKW);
+      curT=Math.max(F2C(tsF), tFO);
+    }
+    dcOutF=C2F(curT);
+  }
+  // Total remaining load after free cooling stages
+  const loadAvail = Math.max(0,(mf*CP*(curT-ts))/RTKW);
+  // IceBrick handles tesPct% — chiller handles the rest
+  const loadTes     = loadAvail * (tesPct / 100);
+  const loadChiller = loadAvail * (1 - tesPct / 100);
+
+  /*
+   * PUE calculations
+   *
+   * Peak PUE  =  (IT_MW × 1.15  +  MW_cooling)  /  IT_MW
+   *   IT_MW × 1.15  — IT power + 15% overhead (PDU, UPS, lighting)
+   *   MW_cooling    — electrical draw of mechanical cooling at design-day,
+   *                   full load (fullKwrt × RT / 1000)
+   *
+   * Peak PUE after IceBrick  =  (IT_MW × 1.15  +  MW_cooling × 0.15)  /  IT_MW
+   *   MW_cooling × 0.15 — only auxiliary power remains (pumps, fans, controls);
+   *                        IceBrick bypasses ~85% of compressor electrical load
+   */
+  const PLF_80      = 0.90;
+  const fullKwrt    = cfg==='SW' ? getEff(dbtF,tsF,wbtF) : getAirCooledEff(dbtF,tsF);
+  const avoidedKwrt = fullKwrt * PLF_80;
+
+  const mwCooling   = fullKwrt * rt / 1000;          // MW drawn by cooling at full load
+  const puePeak     = ((itMW * 1.15 + mwCooling) / itMW).toFixed(2);
+  const pueIceBrick = ((itMW * 1.15 + mwCooling * 0.15) / itMW).toFixed(2);
+
+  const kweSav = Math.round(loadTes * avoidedKwrt);
+  const tesRTh = Math.round(loadTes * disch);
+
+  /* Water — total consumption per discharge cycle (rate × TES load × discharge window) */
+  let wv='0', ws='waterless';
+  if(cfg==='OC'){
+    const rate=3.0; // gal/ton-hr (evap + blowdown + drift)
+    const totalGal=Math.round(rate * loadTes * disch);
+    wv=totalGal.toLocaleString();
+    ws=`gal / cycle  (${disch} hr × ${Math.round(loadTes)} RT × ${rate} gal/ton-hr)`;
+  } else if(cfg==='SW'){
+    const rate=etaVal*Math.max(0,dbtF-wbtF)*0.022;
+    const totalGal=Math.round(rate * loadTes * disch);
+    wv=totalGal.toLocaleString();
+    ws=`gal / cycle  (${disch} hr × ${Math.round(loadTes)} RT × ${rate.toFixed(2)} gal/ton-hr)`;
+  }
+
+  /* Cascade subtitle */
+  const sub=curPreset
+    ?`Design-Day: ${PRESETS[curPreset].date} · ${PRESETS[curPreset].city}`
+    :`DBT ${dbtF}°F · WBT ${wbtF}°F · ${itMW} MW IT (${rt.toLocaleString()} RT)`;
+  document.getElementById('csub').innerText=sub;
+
+  /* Topbar + print header */
+  const tbTxt=curPreset
+    ?`${PRESETS[curPreset].city} · ${PRESETS[curPreset].date}`
+    :'Custom Conditions';
+  document.getElementById('tb-info').innerText=tbTxt;
+  document.getElementById('phdr-title').innerText=TITLES[cfg]+' — TES Analysis';
+  document.getElementById('phdr-meta').innerText=
+    `Generated: ${new Date().toLocaleDateString()}  ·  Design-Day: ${curPreset?PRESETS[curPreset].date+' ('+PRESETS[curPreset].city+')':'Custom'}`
+    +`  ·  ${itMW} MW IT (${rt.toLocaleString()} RT)  ·  Supply ${tsF}°F / Return ${trF}°F`;
+
+  updateUI({
+    itMW, rt,
+    loadFree:Math.round(loadFree), loadCT:Math.round(loadCT),
+    tes:Math.round(loadTes), loadChiller:Math.round(loadChiller),
+    loadAvail:Math.round(loadAvail), tesPct,
+    tesRTh,
+    puePeak, pueIceBrick, mwCooling:mwCooling.toFixed(1),
+    water:wv, waterSub:ws,
+    dcOutF, ctOutF, freeOutF:C2F(curT), tsF, trF, disch
+  });
+}
+
+function updateUI(d){
+  document.getElementById('m-total').innerText    =d.itMW;
+  document.getElementById('m-total-sub').innerText=d.rt.toLocaleString()+' RT cooling demand';
+  document.getElementById('m-tes').innerText      =d.tes;
+  document.getElementById('m-tes-sub').innerText  =
+    d.loadAvail>0
+      ? `${d.tesPct}% of ${d.loadAvail.toLocaleString()} RT mechanical load`
+      : '0% — no mechanical load';
+  document.getElementById('m-rthr').innerText     =d.tesRTh;
+  document.getElementById('m-rthr-sub').innerText =`at ${d.disch} hr discharge window`;
+  document.getElementById('m-pue-peak').innerText   =d.puePeak;
+  document.getElementById('m-pue-tes').innerText    =d.pueIceBrick;
+  document.getElementById('m-pue-tes-sub').innerText=
+    `(IT×1.15 + ${d.mwCooling} MW×0.15) / IT`;
+  document.getElementById('m-water').innerText    =d.water;
+  document.getElementById('m-water-sub').innerText=d.waterSub;
+
+  /* Flow diagram
+   * TW / SW  : RETURN → Dry Cooler → IceBrick → Chiller(standby) → SUPPLY  (3 nodes, step=1/4)
+   * OC       : RETURN → Dry Cooler → Cooling Tower → IceBrick → Chiller(standby) → SUPPLY  (4 nodes, step=1/5)
+   */
+  const isOC=cfg==='OC', step=1/(isOC?5:4);
+  let s=1.0;
+  let h=`<div class="ep"><div class="epc" style="border-color:var(--red);color:var(--red)">${d.trF}°</div><div class="epl">RETURN</div></div>`;
+  // Dry Cooler — present in all architectures
+  h+=conn(s,s-step)+nde('Dry Cooler',IMGS.dc,d.loadFree,d.dcOutF); s-=step;
+  // Cooling Tower — OC only, immediately after dry cooler
+  if(isOC){
+    h+=conn(s,s-step)+nde('Cooling Tower',IMGS.ct,d.loadCT,d.ctOutF); s-=step;
+  }
+  h+=conn(s,s-step)+nde('IceBrick sys',IMGS.tes,d.tes,d.tsF); s-=step;
+  h+=conn(s,s-step)+nde(cfg==='SW'?'Adiabatic Chiller':'Air-Cooled Chiller',
+    cfg==='SW'?IMGS.ad:IMGS.ac,
+    d.loadChiller, d.tsF, d.loadChiller===0); s-=step;
+  h+=conn(s,0)+`<div class="ep"><div class="epc" style="border-color:var(--blue);color:var(--blue)">${d.tsF}°</div><div class="epl">SUPPLY</div></div>`;
+  document.getElementById('flow').innerHTML=h;
+}
+
+function nde(n,img,l,t,standby=false){
+  const shed=l<=0;
+  return `<div class="node">
+    <img src="${img}" class="nimg" style="${shed?'opacity:.3':''}">
+    <div class="nname">${n}</div>
+    <div class="nload">${standby&&shed?'STANDBY':shed?'SHED':l+' RT'}</div>
+    <div class="ntout">${standby&&shed?'IN-LINE':shed?'BYPASS':t+'°F OUT'}</div>
+  </div>`;
+}
+function conn(s,e){
+  const gc=f=>`rgb(${Math.floor(239*f+59*(1-f))},${Math.floor(68*f+130*(1-f))},${Math.floor(68*f+246*(1-f))})`;
+  return `<div class="conn"><div class="aline" style="background:repeating-linear-gradient(to right,${gc(s)},${gc(s)} 15px,${gc(e)} 15px,${gc(e)} 30px)"></div><div class="ahead" style="border-left:12px solid ${gc(e)}"></div></div>`;
+}
+
+/* ── CSV Export ──────────────────────────────────────────────── */
+function exportCSV(){
+  const g=id=>document.getElementById(id);
+  const p=curPreset?PRESETS[curPreset]:null;
+  const rows=[
+    ['TES Architecture Analysis — IceBrick TES'],
+    ['Generated', new Date().toLocaleString()],
+    [],
+    ['INPUTS'],
+    ['Architecture',               TITLES[cfg]],
+    ['Location',                   p?p.city:'Custom'],
+    ['Design-Day Date',            p?p.date:'—'],
+    ['Data Source',                p?p.note:'—'],
+    ['Supply Temp (°F)',           g('ts').value],
+    ['Return ΔT (°F)',             g('dt').value],
+    ['Return Temp (°F)',           parseInt(g('ts').value)+parseInt(g('dt').value)],
+    ['IT Capacity Nameplate (MW)',  g('it').value],
+    ['Cooling Demand (RT)',         g('v-rt').innerText],
+    ['Dry Bulb Temp (°F)',         g('dbt').value],
+    ['Wet Bulb Temp (°F)',         effWbt()],
+    ['Relative Humidity (%)',      g('rh').value],
+    ['IceBrick Coverage (%)',       g('tespct').value],
+    ['TES Discharge Window (hr)',   g('disch').value],
+    [],
+    ['RESULTS'],
+    ['IT Capacity Nameplate (MW)',            g('it').value],
+    ['Cooling Demand (RT)',                   g('v-rt').innerText],
+    ['IceBrick TES Load (RT)',                g('m-tes').innerText],
+    ['TES Storage Required (RT-h)',           g('m-rthr').innerText],
+    ['Peak PUE  (IT×1.15 + MW_cool) / IT',            g('m-pue-peak').innerText],
+    ['Peak PUE after IceBrick  (IT×1.15 + MW_cool×0.15) / IT', g('m-pue-tes').innerText],
+    ['Water per Discharge Cycle (gal)',      g('m-water').innerText],
+  ];
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+  const a=Object.assign(document.createElement('a'),{
+    href:url,
+    download:`TES_${cfg}_${(curPreset||'custom')}_${new Date().toISOString().slice(0,10)}.csv`
+  });
+  a.click(); URL.revokeObjectURL(url);
+}
+
+/* ── PDF Export ──────────────────────────────────────────────── */
+function exportPDF(){
+  document.getElementById('phdr').style.display='block';
+  window.print();
+  setTimeout(()=>document.getElementById('phdr').style.display='none',800);
+}
+
+/* ── Init ────────────────────────────────────────────────────── */
+['ts','dt','it','dbt','wbt','rh','tespct','disch'].forEach(id=>
+  document.getElementById(id).addEventListener('input',calculate)
+);
+
+// Redraw charts on resize — observe the wrapper so viewBox stays matched to layout
+if(window.ResizeObserver){
+  new ResizeObserver(()=>{
+    drawCharts(
+      parseInt(document.getElementById('dbt').value),
+      effWbt(),
+      parseInt(document.getElementById('ts').value)
+    );
+  }).observe(document.getElementById('ambChart').parentElement);
+}
+
+// Defer first render until browser has completed initial layout
+// so wrapper clientHeight is accurate for the viewBox computation.
+requestAnimationFrame(calculate);
+</script>
+</body>
+</html>
